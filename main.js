@@ -694,25 +694,25 @@ function cmpVer(a, b) {
 async function checkUpdate() {
   const cur = appVersion();
   try {
-    const r = await net.fetch('https://api.github.com/repos/' + UPDATE_REPO + '/releases/latest', {
-      headers: {
-        Accept: 'application/vnd.github+json',
-        'User-Agent': 'cat-workstation/' + cur,
-        'Cache-Control': 'no-cache'
-      }
+    /* 不碰 api.github.com（匿名只有 60 次/小时，很容易 403）。
+       直接开 releases/latest 页面，从 <title> 里读版本号：
+       "Release v1.0.0 · 初代版本 · lihubas/cat-workstation · GitHub" */
+    const r = await net.fetch('https://github.com/' + UPDATE_REPO + '/releases/latest', {
+      redirect: 'follow',
+      headers: { 'User-Agent': 'cat-workstation/' + cur, 'Cache-Control': 'no-cache' }
     });
-    if (r.status === 404) return { ok: false, current: cur, error: '仓库里还没有发布版本' };
     if (!r.ok) return { ok: false, current: cur, error: 'HTTP ' + r.status };
-    const j = await r.json();
-    const tag = String(j.tag_name || '').replace(/^v/i, '');
+    const html = await r.text();
+    const title = (html.match(/<title>([^<]*)<\/title>/i) || [])[1] || '';
+    const m = title.match(/Release\s+v?(\d[\d.]*)/i);
+    if (!m) return { ok: false, current: cur, error: '仓库里还没有发布版本' };
+    const tag = m[1];
     return {
       ok: true,
       current: cur,
       latest: tag,
       newer: cmpVer(tag, cur) > 0,
-      url: j.html_url || ('https://github.com/' + UPDATE_REPO + '/releases'),
-      notes: String(j.body || '').slice(0, 1500),
-      published: j.published_at || ''
+      url: 'https://github.com/' + UPDATE_REPO + '/releases/tag/v' + tag
     };
   } catch (e) {
     return { ok: false, current: cur, error: (e && e.message) || '网络不可用' };
