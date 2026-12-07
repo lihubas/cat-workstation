@@ -4093,3 +4093,43 @@ body.arranging #listCard::after { display: none; }
 /* 「查看 ›」再明显一点，知道这条能点进待提交页签 */
 .pb-compact .pb-go { color: #9c8a79; font-weight: 500; }
 .pb-compact .pb-toggle:hover .pb-go { color: var(--c2, #ff8340); }
+
+/* ==========================================================
+   编辑态「眼睛」按钮：可切换（Dec 07）
+   ----------------------------------------------------------
+   以前它只会隐藏，隐藏完再点还是隐藏，块就再也回不来。
+   现在：亮白 = 正在显示，点了就收起来；橙底 = 已收起，点了恢复。
+   ========================================================== */
+.blk-tool.blk-eye { position: relative; }
+.blk-tool.blk-eye.is-off {
+  background: var(--c2, #ff8340);
+  border-color: var(--c2, #ff8340);
+  color: #fff;
+  box-shadow: 0 2px 7px color-mix(in srgb, var(--c2, #ff8340) 38%, transparent);
+}
+.blk-tool.blk-eye.is-off:hover {
+  background: #ff9a5c;
+  border-color: #ff9a5c;
+  color: #fff;
+}
+/* 已隐藏的块：虚线框变灰、内容压暗，配合橙色眼睛一眼知道能救回来 */
+body.arranging #blocks > .blk.off { opacity: .55; outline-color: #cfc6bd; }
+body.arranging #blocks > .blk.off::after {
+  content: "已从面板隐藏";
+  position: absolute;
+  left: 6px; top: -9px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #8f887f;
+  color: #fff;
+  font-size: 10px;
+  line-height: 1.6;
+  letter-spacing: .2px;
+  pointer-events: none;
+}
+[data-theme="dark"] .blk-tool.blk-eye.is-off {
+  background: #ff8340;
+  border-color: #ff8340;
+  color: #26221c;
+}
+[data-theme="dark"] body.arranging #blocks > .blk.off::after { background: #5a5350; color: #f0ece7; }

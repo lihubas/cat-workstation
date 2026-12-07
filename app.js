@@ -342,7 +342,7 @@ function blockToolsHTML() {
       '<i class="ri-arrow-up-s-line" aria-hidden="true"></i></button>' +
     '<button type="button" class="blk-tool" data-move="1" title="下移" aria-label="下移">' +
       '<i class="ri-arrow-down-s-line" aria-hidden="true"></i></button>' +
-    '<button type="button" class="blk-tool" data-eye="1" title="在面板上隐藏" aria-label="隐藏">' +
+    '<button type="button" class="blk-tool blk-eye" data-eye="1" title="从面板隐藏" aria-label="从面板隐藏">' +
       '<i class="ri-eye-off-line" aria-hidden="true"></i></button>';
 }
 
@@ -361,7 +361,8 @@ function blkEventsBound(host) {
       e.stopPropagation();
       const mv = tool.dataset.move;
       if (mv) moveBlock(k, parseInt(mv, 10));
-      else if (tool.dataset.eye) setBlockShown(k, false);
+      /* 切换而不是单向隐藏：已经是隐藏状态就恢复，否则隐藏 */
+      else if (tool.dataset.eye) setBlockShown(k, isHidden(k));
       return;
     }
     if (e.target.closest('.blk-head') || e.target.closest('.tc-head')) toggleFold(k);
@@ -421,7 +422,7 @@ function ensureArrangeBar() {
   bar.id = 'arrangeBar';
   bar.className = 'arrange-bar no-drag';
   bar.innerHTML =
-    '<span class="ab-hint">' + ri('dragMove') + '拖动排序 · ↑↓ 微调 · ' + ri('eyeOff') + '隐藏</span>' +
+    '<span class="ab-hint">' + ri('dragMove') + '拖动排序 · ↑↓ 微调 · ' + ri('eyeOff') + '显示 / 隐藏</span>' +
     '<button type="button" id="abReset" class="ab-btn">恢复默认</button>' +
     '<button type="button" id="abDone" class="ab-done">完成</button>';
   panel.appendChild(bar);
@@ -481,6 +482,16 @@ function syncArrangeHint() {
       el.style.display = '';
     } else {
       el.classList.remove('off');
+    }
+    /* 眼睛按钮要反映当前状态：亮着 = 这块已隐藏，点一下能恢复 */
+    const eye = el.querySelector('.blk-tool[data-eye]');
+    if (eye) {
+      const off = isHidden(b.k);
+      eye.classList.toggle('is-off', off);
+      const txt = off ? '恢复到面板' : '从面板隐藏';
+      eye.title = txt;
+      eye.setAttribute('aria-label', txt);
+      eye.innerHTML = '<i class="' + (off ? 'ri-eye-line' : 'ri-eye-off-line') + '" aria-hidden="true"></i>';
     }
   });
 }
