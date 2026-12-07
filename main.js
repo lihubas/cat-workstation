@@ -671,6 +671,56 @@ ipcMain.handle('shell:openExternal', (e, url) => {
   return false;
 });
 
+/* ---------- 检查更新（读 GitHub Releases，不自动下载，只提示 + 给下载页） ---------- */
+const UPDATE_REPO = 'lihubas/cat-workstation';
+/* app.getVersion() 在开发/便携启动时可能返回 Electron 的版本，优先用 package.json */
+function appVersion() {
+  try {
+    const v = require('./package.json').version;
+    if (v) return v;
+  } catch {}
+  return app.getVersion();
+}
+function cmpVer(a, b) {
+  const pa = String(a).split(/[.\-+]/).map(n => parseInt(n, 10) || 0);
+  const pb = String(b).split(/[.\-+]/).map(n => parseInt(n, 10) || 0);
+  const n = Math.max(pa.length, pb.length);
+  for (let i = 0; i < n; i++) {
+    const x = pa[i] || 0, y = pb[i] || 0;
+    if (x !== y) return x > y ? 1 : -1;
+  }
+  return 0;
+}
+async function checkUpdate() {
+  const cur = appVersion();
+  try {
+    const r = await net.fetch('https://api.github.com/repos/' + UPDATE_REPO + '/releases/latest', {
+      headers: {
+        Accept: 'application/vnd.github+json',
+        'User-Agent': 'cat-workstation/' + cur,
+        'Cache-Control': 'no-cache'
+      }
+    });
+    if (r.status === 404) return { ok: false, current: cur, error: '仓库里还没有发布版本' };
+    if (!r.ok) return { ok: false, current: cur, error: 'HTTP ' + r.status };
+    const j = await r.json();
+    const tag = String(j.tag_name || '').replace(/^v/i, '');
+    return {
+      ok: true,
+      current: cur,
+      latest: tag,
+      newer: cmpVer(tag, cur) > 0,
+      url: j.html_url || ('https://github.com/' + UPDATE_REPO + '/releases'),
+      notes: String(j.body || '').slice(0, 1500),
+      published: j.published_at || ''
+    };
+  } catch (e) {
+    return { ok: false, current: cur, error: (e && e.message) || '网络不可用' };
+  }
+}
+ipcMain.handle('app:checkUpdate', () => checkUpdate());
+ipcMain.handle('app:version', () => appVersion());
+
 /* ---------- 天气感知（参考仓库「时间与天气」：免 key 的 Open-Meteo） ---------- */
 async function netGetJson(url) {
   const r = await net.fetch(url, { headers: { 'Accept': 'application/json' } });

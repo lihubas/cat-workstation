@@ -279,6 +279,9 @@
               <button class="st-navitem" data-sec="sec-data" type="button">
                 <i class="ri-database-2-line" aria-hidden="true"></i><span>数据</span>
               </button>
+              <button class="st-navitem" data-sec="sec-about" type="button">
+                <i class="ri-information-line" aria-hidden="true"></i><span>关于</span>
+              </button>
               <div class="st-nav-foot">
                 <span class="st-ver">v1.0.0</span>
                 <span class="st-key"><kbd>Esc</kbd> 关闭</span>
@@ -486,6 +489,67 @@
                       <div class="st-d">从备份文件恢复，会覆盖当前数据</div>
                     </div>
                     <div class="st-ctl"><button id="restoreBtn" class="st-btn st-btn-danger" type="button">导入</button></div>
+                  </div>
+                </div>
+              </section>
+
+              <section class="st-sec" id="sec-about">
+                <div class="st-sec-title">关于与更新</div>
+                <div class="st-sec-rule"></div>
+                <div class="st-card">
+                  <div class="st-row">
+                    <div class="st-info">
+                      <div class="st-t">当前版本</div>
+                      <div class="st-d" id="aboutVer">v1.0.0 · 小鸭任务工作站</div>
+                    </div>
+                    <div class="st-ctl"><button id="checkUpdateBtn" class="st-btn" type="button">检查更新</button></div>
+                  </div>
+                  <div class="st-row">
+                    <div class="st-info">
+                      <div class="st-t">启动时自动检查</div>
+                      <div class="st-d">发现新版本只提醒一次，不会自动下载或安装</div>
+                    </div>
+                    <div class="st-ctl">
+                      <label class="switch-row">
+                        <input type="checkbox" id="setAutoUpdate" checked>
+                        <span class="switch"></span>
+                        <span class="switch-txt" id="setAutoUpdateTxt">开启</span>
+                      </label>
+                    </div>
+                  </div>
+                  <div class="st-row" id="updateRow" style="display:none">
+                    <div class="st-info">
+                      <div class="st-t" id="updateTitle">—</div>
+                      <div class="st-d" id="updateNote"></div>
+                    </div>
+                    <div class="st-ctl"><button id="updateGoBtn" class="st-btn" type="button">去下载</button></div>
+                  </div>
+                </div>
+
+                <div class="st-card">
+                  <div class="st-row">
+                    <div class="st-info">
+                      <div class="st-t">项目主页</div>
+                      <div class="st-d">源码、更新日志与问题反馈</div>
+                    </div>
+                    <div class="st-ctl">
+                      <button id="openRepoBtn" class="st-btn" type="button">打开 GitHub</button>
+                    </div>
+                  </div>
+                  <div class="st-row">
+                    <div class="st-info">
+                      <div class="st-t">数据与隐私</div>
+                      <div class="st-d">任务数据只存在本机 %APPDATA%\cat-workstation，不上传任何服务器；检查更新只向 GitHub 请求版本号。</div>
+                    </div>
+                  </div>
+                  <div class="st-row">
+                    <div class="st-info">
+                      <div class="st-t">免责声明</div>
+                      <div class="st-d">本工具为个人自用项目，按「现状」提供，不对数据丢失或计分结果负责；内置素材版权归各自作者，详见项目主页 README。</div>
+                    </div>
+                    <div class="st-ctl">
+                      <button id="openLicenseBtn" class="st-btn" type="button">查看</button>
+                    </div>
                   </div>
                 </div>
               </section>

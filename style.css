@@ -4133,3 +4133,22 @@ body.arranging #blocks > .blk.off::after {
   color: #26221c;
 }
 [data-theme="dark"] body.arranging #blocks > .blk.off::after { background: #5a5350; color: #f0ece7; }
+
+/* ==========================================================
+   关于与更新（Dec 07）
+   ========================================================== */
+/* 顶栏设置按钮上的「有新版本」小红点（::after 已被命中区占用，用 ::before） */
+.h-btn.has-new::before {
+  content: "";
+  position: absolute;
+  top: 2px; right: 2px;
+  width: 8px; height: 8px;
+  border-radius: 999px;
+  background: #e03131;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, .8);
+  pointer-events: none;
+}
+#checkUpdateBtn:disabled { opacity: .65; cursor: default; }
+#updateRow .st-t { color: #b8581f; }
+[data-theme="dark"] #updateRow .st-t { color: #ff9a5c; }
+#sec-about .st-d { line-height: 1.6; }

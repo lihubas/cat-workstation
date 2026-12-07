@@ -1423,6 +1423,7 @@ function renderSwatches() {
 function openSettings() {
   /* 先进设置就退出「编辑面板」：虚线框和底部提示条不该跟到设置页去 */
   if (typeof arranging !== 'undefined' && arranging) setArranging(false);
+  fillAbout();
   $('setIdInput').value = S.settings.myName || '';
   if ($('setWsName')) { $('setWsName').value = S.settings.wsName || ''; updateWsNameHint(); }
   $('setOffInput').value = offWorkTime();
@@ -2129,6 +2130,84 @@ function render() {
     b.classList.toggle('active', b.dataset.filter === filter));
 
   updateBlockSums();   // 收起状态下标题条右边的摘要跟着数据走
+}
+
+/* ==========================================================
+   检查更新（读 GitHub Releases）
+   ----------------------------------------------------------
+   只做「查 + 提示 + 跳下载页」：不自动下载、不自动安装，
+   免得在没签名的情况下把用户安装包搞坏。
+   ========================================================== */
+const REPO_URL = 'https://github.com/lihubas/cat-workstation';
+let UPDATE_LAST = null, _updateBusy = false;
+
+function fillAbout() {
+  const auto = S.settings.autoUpdate !== false;
+  if ($('setAutoUpdate')) $('setAutoUpdate').checked = auto;
+  if ($('setAutoUpdateTxt')) $('setAutoUpdateTxt').textContent = auto ? '开启' : '关闭';
+  const setVer = (v) => {
+    const txt = 'v' + v + ' · 小鸭任务工作站';
+    if ($('aboutVer')) $('aboutVer').textContent = txt;
+    const foot = document.querySelector('.st-ver');
+    if (foot) foot.textContent = 'v' + v;
+  };
+  if (window.api && window.api.appVersion) {
+    window.api.appVersion().then(setVer).catch(() => {});
+  }
+  if (UPDATE_LAST) renderUpdateResult(UPDATE_LAST, false);
+}
+
+function renderUpdateResult(r, manual) {
+  const row = $('updateRow'), title = $('updateTitle'), note = $('updateNote'), go = $('updateGoBtn');
+  if (!row || !title || !note) return;
+  if (!r) return;
+
+  if (!r.ok) {
+    /* 失败只在手动检查时露出来，自动检查静默 */
+    if (!manual) return;
+    row.style.display = '';
+    title.textContent = '检查失败';
+    note.textContent = (r.error || '网络不可用') + '。可以稍后再试，或直接去项目主页看版本。';
+    if (go) go.style.display = 'none';
+    return;
+  }
+
+  row.style.display = '';
+  const btn = $('checkUpdateBtn');
+  if (btn) btn.classList.remove('has-new');
+  if (r.newer) {
+    title.textContent = '发现新版本 v' + r.latest;
+    note.textContent = '当前 v' + r.current + '，点右边「去下载」打开发布页';
+    if (go) go.style.display = '';
+    if ($('settingsBtn')) $('settingsBtn').classList.add('has-new');
+    if (!manual) toast('发现新版本 v' + r.latest + '，设置 → 关于 查看', 6000);
+  } else {
+    title.textContent = '已是最新版本 v' + r.current;
+    note.textContent = '最近检查 ' + new Date().toLocaleString('zh-CN', { hour12: false }).slice(0, 16);
+    if (go) go.style.display = 'none';
+    if ($('settingsBtn')) $('settingsBtn').classList.remove('has-new');
+    if (manual) toast('已是最新版本');
+  }
+}
+
+async function runUpdateCheck(manual) {
+  if (_updateBusy) return null;
+  if (!window.api || !window.api.checkUpdate) {
+    if (manual) toast('当前环境不支持检查更新', 2600, 'warn');
+    return null;
+  }
+  _updateBusy = true;
+  const btn = $('checkUpdateBtn');
+  const oldTxt = btn ? btn.textContent : '';
+  if (manual && btn) { btn.textContent = '检查中…'; btn.disabled = true; }
+  let r = null;
+  try { r = await window.api.checkUpdate(); }
+  catch (e) { r = { ok: false, current: '', error: '调用失败' }; }
+  _updateBusy = false;
+  if (manual && btn) { btn.textContent = oldTxt; btn.disabled = false; }
+  UPDATE_LAST = r;
+  renderUpdateResult(r, manual);
+  return r;
 }
 
 /* ---------- 月度报告 ---------- */
@@ -3113,6 +3192,22 @@ function bindEvents() {
 
   // 设置弹窗（昵称 + 主题色）
   $('arrangeBtn').addEventListener('click', () => setArranging(!arranging));
+  $('checkUpdateBtn').addEventListener('click', () => runUpdateCheck(true));
+  $('updateGoBtn').addEventListener('click', () => {
+    const u = (UPDATE_LAST && UPDATE_LAST.url) || (REPO_URL + '/releases');
+    if (window.api && window.api.openExternal) window.api.openExternal(u);
+  });
+  $('openRepoBtn').addEventListener('click', () => {
+    if (window.api && window.api.openExternal) window.api.openExternal(REPO_URL);
+  });
+  $('openLicenseBtn').addEventListener('click', () => {
+    if (window.api && window.api.openExternal) window.api.openExternal(REPO_URL + '#免责声明--disclaimer');
+  });
+  $('setAutoUpdate').addEventListener('change', () => {
+    S.settings.autoUpdate = $('setAutoUpdate').checked;
+    $('setAutoUpdateTxt').textContent = S.settings.autoUpdate ? '开启' : '关闭';
+    persist();
+  });
   $('moreDataBtn').addEventListener('click', toggleMore);
   $('searchToggle').addEventListener('click', toggleSearch);
   $('moreOptBtn').addEventListener('click', () => toggleAddMore());
@@ -3860,5 +3955,9 @@ function bindDragSystem() {
     window.api.daziIsOn().then(v => { daziOn = !!v; syncDaziMenuText(); }).catch(() => {});
   }
   render();
+  /* 启动 8 秒后静默查一次新版本（可在设置 → 关于 里关掉），不打断任何操作 */
+  if (S.settings.autoUpdate !== false) {
+    setTimeout(() => { runUpdateCheck(false); }, 8000);
+  }
   if (isDesktop && window.api.alive) window.api.alive(); // 向主进程报告界面已就绪
 })();
