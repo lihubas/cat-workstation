@@ -27,6 +27,18 @@ npm start
 > 已内置修复：禁用硬件加速、no-sandbox、禁用 GPU 合成 —— 在受限环境 / 集显机器上也能稳定运行。
 > 运行日志在 `%APPDATA%\cat-workstation\app.log`，出问题可查看。
 
+## 下载
+
+不想装 Node 环境，直接下打包好的 exe（[全部版本](https://github.com/lihubas/cat-workstation/releases)）：
+
+| 文件 | 说明 |
+|---|---|
+| `CatWorkstation-Setup-1.0.0.exe` | 安装版：可选安装位置，自动建桌面 / 开始菜单快捷方式，约 125MB |
+| `CatWorkstation-Portable-1.0.0.exe` | 便携版：免安装，双击即用，放 U 盘也行，约 114MB |
+
+两个版本都**未做代码签名**，首次运行 Windows 会提示「未知发布者」——点「更多信息 → 仍要运行」即可。
+数据都在 `%APPDATA%\cat-workstation`，卸载或覆盖安装都不会丢。
+
 ## 目录
 
 | 文件 | 作用 |
