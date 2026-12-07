@@ -1,0 +1,66 @@
+/* 番茄钟样式 */
+
+.pomodoro-container {
+    width: 240px;
+    height: 240px;
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    z-index: 2000;
+    margin: 0;
+    background: transparent;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    overflow: visible;
+    z-index: 150;
+    cursor: move;
+}
+
+.pomodoro-container.dragging {
+    opacity: 0.8;
+    transition: opacity 0.2s ease;
+}
+
+.layer {
+    position: absolute;
+    image-rendering: auto;
+    transition: all 0.1s ease;
+}
+
+.btn {
+    cursor: pointer;
+}
+
+.btn:active {
+    transform: scale(0.95);
+}
+
+.digit {
+    image-rendering: pixelated; /* 保持数字清晰 */
+}
+
+/* 按钮悬停效果 */
+.btn:hover {
+    filter: brightness(1.1);
+    transform: scale(1.05);
+}
+
+/* 选中背景的平滑移动 - 加快响应速度 */
+#selection-bg {
+    transition: left 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+.pomodoro-container {
+    animation: fadeIn 0.5s ease-in-out;
+}

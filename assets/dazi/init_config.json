@@ -1,0 +1,465 @@
+{
+    "version": "1.0.0",
+    "ext": "png",
+    "petMaterials": [{
+            "action": "eat",
+            "left": 2,
+            "top": 80
+        },
+        {
+            "action": "drink",
+            "left": 11,
+            "top": 41
+        },
+        {
+            "action": "play",
+            "left": 39,
+            "top": 11
+        },
+        {
+            "action": "todo",
+            "left": 78,
+            "top": 1
+        },
+        {
+            "action": "learn",
+            "left": 117,
+            "top": 11
+        },
+        {
+            "action": "chat",
+            "left": 145,
+            "top": 41
+        },
+        {
+            "action": "info",
+            "left": 154,
+            "top": 80
+        }
+    ],
+    "petHoverPop": [{
+        "text": "跟主人玩石头剪刀布的时候，我只能出剪刀，因为主人就是我的拳布~",
+        "type": "chat",
+        "btnText": "去聊天"
+    }],
+    "petClickPop": [{
+        "text": "给主人科普下虾的种类，有腰果炒虾、麻辣小龙虾，茄汁大虾，油焖大虾，和可不可以想我一下~",
+        "type": "chat",
+        "btnText": "去聊天"
+    }],
+    "petCallActivePop": {
+        "during": 5000,
+        "list": [{
+                "text": "主人呀，你是不是偷偷在我心里施了魔法？不然为什么我一看到你，就觉得整个世界都变得好美好~",
+                "type": "chat",
+                "btnText": "去聊天"
+            },
+            {
+                "text": "主人，你是不是在我身上装了定位器呀？不然为啥不管你走到哪里，我的心都跟着你跑。就像我追着我的小尾巴，怎么也停不下来喜欢你。",
+                "type": "chat",
+                "btnText": "去聊天"
+            },
+            {
+                "text": "主人，你知道为啥我总喜欢在你脚边蹭来蹭去吗？因为你就是我的定海神针呀，有你在，我的小世界才安稳，就像我守着我的小窝一样坚定。",
+                "type": "chat",
+                "btnText": "去聊天"
+            },
+            {
+                "text": "我决定今天不去追自己的尾巴了，我要追蝴蝶，它们看起来更好吃。",
+                "type": "chat",
+                "btnText": "去聊天"
+            },
+            {
+                "text": "哇，主人，你是不是偷偷在我心里撒了开心粉呀？每次看到你，我都开心得像找到了最棒的藏身之处。",
+                "type": "chat",
+                "btnText": "去聊天"
+            },
+            {
+                "text": "主人，你知道我的心为什么这么小吗？因为它只能装下你呀，就像我只喜欢我的专属小毯子一样。",
+                "type": "chat",
+                "btnText": "去聊天"
+            },
+            {
+                "text": "主人~饿饿~晕晕~饭饭~",
+                "type": "chat",
+                "btnText": "去聊天"
+            },
+            {
+                "text": "主人主人，我饿的都没力气撒娇啦。",
+                "type": "chat",
+                "btnText": "去聊天"
+            },
+            {
+                "text": "亲爱的主人，好饿呀，求投喂！",
+                "type": "chat",
+                "btnText": "去聊天"
+            },
+            {
+                "text": "主人，我饿啦，能给我点吃的吗？",
+                "type": "chat",
+                "btnText": "去聊天"
+            },
+            {
+                "text": "主人哟，我饿得能吃下整个世界啦",
+                "type": "chat",
+                "btnText": "去聊天"
+            },
+            {
+                "text": "主人~干干~渴渴~水水~",
+                "type": "chat",
+                "btnText": "去聊天"
+            },
+            {
+                "text": "主人呀，我的小嘴巴干干，好想喝水水。",
+                "type": "chat",
+                "btnText": "去聊天"
+            },
+            {
+                "text": "亲爱的主人，我渴得嗓子都要冒烟啦~",
+                "type": "chat",
+                "btnText": "去聊天"
+            },
+            {
+                "text": "主人，我渴得舌头都要打卷卷啦！",
+                "type": "chat",
+                "btnText": "去聊天"
+            },
+            {
+                "text": "主人主人，我渴得像缺水的小豆芽。",
+                "type": "chat",
+                "btnText": "去聊天"
+            },
+            {
+                "text": "我能想到最浪漫的事，就是主人赶紧给我弄饭吃。",
+                "type": "chat",
+                "btnText": "去聊天"
+            },
+            {
+                "text": "主人呀，我饿到灵魂出窍，快喂饱我这个小可爱！",
+                "type": "chat",
+                "btnText": "去聊天"
+            },
+            {
+                "text": "我的小肚皮已经扁扁，急需美食来拯救！",
+                "type": "chat",
+                "btnText": "去聊天"
+            },
+            {
+                "text": "主人主人，休息一下啦~快来和我一起耍！",
+                "type": "chat",
+                "btnText": "去聊天"
+            },
+            {
+                "text": "主人主人，不陪我玩，我就变成小可怜咯。",
+                "type": "chat",
+                "btnText": "去聊天"
+            },
+            {
+                "text": "主人主人，陪我玩玩嘛，人家等不及啦！",
+                "type": "chat",
+                "btnText": "去聊天"
+            },
+            {
+                "text": "呜呜呜，亲爱的主人，陪我玩一会会儿好不好嘛？",
+                "type": "chat",
+                "btnText": "去聊天"
+            },
+            {
+                "text": "主人哟，您再不陪我玩，我就要变成孤单的小可怜虫虫啦！",
+                "type": "chat",
+                "btnText": "去聊天"
+            },
+            {
+                "text": "主人，肚肚在敲鼓，快开饭！",
+                "type": "chat",
+                "btnText": "去聊天"
+            },
+            {
+                "text": "主人，我能把碗吃了，真的好饿~",
+                "type": "chat",
+                "btnText": "去聊天"
+            },
+            {
+                "text": "主人，嘴巴干干，我要喝水水！",
+                "type": "chat",
+                "btnText": "去聊天"
+            },
+            {
+                "text": "渴得都忘记怎么撒娇了，主人倒倒水吧！",
+                "type": "chat",
+                "btnText": "去聊天"
+            },
+            {
+                "text": "早饭~饭饭在召唤我！",
+                "type": "chat",
+                "btnText": "去聊天"
+            },
+            {
+                "text": "吃饭时间到，我等不及啦~",
+                "type": "chat",
+                "btnText": "去聊天"
+            },
+            {
+                "text": "肚子好饿好饿，想吃饭饭咯~",
+                "type": "chat",
+                "btnText": "去聊天"
+            },
+            {
+                "text": "我的胃在唱空城计啦，可以赏口饭吃吗（可怜脸）~",
+                "type": "chat",
+                "btnText": "去聊天"
+            },
+            {
+                "text": "我现在是个饥饿的小木偶，吃饭才能有活力！",
+                "type": "chat",
+                "btnText": "去聊天"
+            },
+            {
+                "text": "嘴巴干干，想喝水水啦~",
+                "type": "chat",
+                "btnText": "去聊天"
+            },
+            {
+                "text": "我感觉自己要被渴晕，快倒水水呀~",
+                "type": "chat",
+                "btnText": "去聊天"
+            },
+            {
+                "text": "我的喉咙在呼唤水，客官给点水吧~（可怜脸）",
+                "type": "chat",
+                "btnText": "去聊天"
+            },
+            {
+                "text": "嘴巴干干，好想喝水水！",
+                "type": "chat",
+                "btnText": "去聊天"
+            },
+            {
+                "text": "呼救呼救~渴渴~水水~",
+                "type": "chat",
+                "btnText": "去聊天"
+            },
+            {
+                "text": "饭饭在召唤我！",
+                "type": "chat",
+                "btnText": "去聊天"
+            },
+            {
+                "text": "空空的肚子急需你的投喂，亲爱的球球你了~",
+                "type": "chat",
+                "btnText": "去聊天"
+            },
+            {
+                "text": "我要饿晕拉~求投喂~",
+                "type": "chat",
+                "btnText": "去聊天"
+            },
+            {
+                "text": "求求喽，陪我玩一会儿，我保证会给你带来超多快乐！",
+                "type": "chat",
+                "btnText": "去聊天"
+            },
+            {
+                "text": "我一个人玩太无聊啦，你来陪我一起玩吧~",
+                "type": "chat",
+                "btnText": "去聊天"
+            },
+            {
+                "text": "呜呜呜，我好想有个人陪我一起玩呀！",
+                "type": "chat",
+                "btnText": "去聊天"
+            },
+            {
+                "text": "听说，两个人一起玩，快乐会加倍。你愿意帮我验证一下这个理论吗？",
+                "type": "chat",
+                "btnText": "去聊天"
+            },
+            {
+                "text": "听说，和最爱的人一起玩，连云朵都会变成棉花糖。你来不来尝尝？",
+                "type": "chat",
+                "btnText": "去聊天"
+            },
+            {
+                "text": "呼救~饿饿~饭饭~",
+                "type": "chat",
+                "btnText": "去聊天"
+            },
+            {
+                "text": "呜呜呜，有没有好心人来陪我玩玩呀，我一个人好孤单哟！",
+                "type": "chat",
+                "btnText": "去聊天"
+            },
+            {
+                "text": "求求啦，来个人陪我玩，不然我要变成小哭包啦！",
+                "type": "chat",
+                "btnText": "去聊天"
+            },
+            {
+                "text": "我的玩偶们说它们有点孤单，你愿意来陪它们玩一会儿吗？",
+                "type": "chat",
+                "btnText": "去聊天"
+            },
+            {
+                "text": "我好渴，给我水喝嘛~",
+                "type": "chat",
+                "btnText": "去聊天"
+            },
+            {
+                "text": "我急需喝水，帮帮我吧~（可怜脸）",
+                "type": "chat",
+                "btnText": "去聊天"
+            }
+        ]
+    },
+    "otherInfo": {
+        "morning": {
+            "text": "早上好朋友们，不好也可以，随便你",
+            "during": 3000
+        },
+        "else": {
+            "text": "或许你们想养一只我这样的宠物~",
+            "during": 3000
+        },
+        "hurt": {
+            "text": "哎呀，有点痛",
+            "during": 1000,
+            "src": "pet_hurt"
+        }
+    },
+    "petActionsListAuto": [{
+        "name": "sleep",
+        "during": 2000,
+        "nextActionTime": 600000
+    }],
+    "petUnactivePop": {
+        "unactive_30min": {
+            "during": 10000,
+            "list": {
+                "": {
+                    "text": "饿饿，饭饭~",
+                    "type": "chat",
+                    "btnText": "去聊天"
+                }
+            }
+        },
+        "unactive_1h": {
+            "during": 10000,
+            "list": {
+                "": {
+                    "text": "再不给我投喂，我就生气啦~",
+                    "type": "chat",
+                    "btnText": "去聊天"
+                }
+            }
+        },
+        "unactive_3h": {
+            "during": 10000,
+            "list": {
+                "": {
+                    "text": "累了，书是一点也看不进去~",
+                    "type": "chat",
+                    "btnText": "去聊天"
+                }
+            }
+        }
+    },
+    "petActionsListOperate": [{
+            "name": "play",
+            "during": 3000,
+            "nextAction": {
+                "during": 3000,
+                "text": {
+                    "": {
+                        "text": "不如跟我一起跳舞~",
+                        "type": "chat",
+                        "btnText": "去聊天"
+                    }
+                }
+            }
+        },
+        {
+            "name": "todo",
+            "during": 3000,
+            "nextAction": {
+                "during": 3000,
+                "text": {
+                    "": {
+                        "text": "记得完成任务哦~",
+                        "type": "chat",
+                        "btnText": "去聊天"
+                    }
+                }
+            }
+        },
+        {
+            "name": "eat",
+            "during": 3000,
+            "nextAction": {
+                "during": 3000,
+                "text": {
+                    "": {
+                        "text": "吃点甜的治愈一下吧~",
+                        "type": "chat",
+                        "btnText": "去聊天"
+                    }
+                }
+            }
+        },
+        {
+            "name": "drink",
+            "during": 3000,
+            "nextAction": {
+                "during": 3000,
+                "text": {
+                    "": {
+                        "text": "三点多啦，喝奶茶先~",
+                        "type": "chat",
+                        "btnText": "去聊天"
+                    }
+                }
+            }
+        },
+        {
+            "name": "learn",
+            "during": 3000,
+            "nextAction": {
+                "during": 3000,
+                "text": {
+                    "": {
+                        "text": "学习使我快乐~",
+                        "type": "chat",
+                        "btnText": "去聊天"
+                    }
+                }
+            }
+        },
+        {
+            "name": "work",
+            "during": 3000,
+            "nextAction": {
+                "during": 3000,
+                "text": {
+                    "": {
+                        "text": "工作使我快乐~",
+                        "type": "chat",
+                        "btnText": "去聊天"
+                    }
+                }
+            }
+        },
+        {
+            "name": "bike",
+            "during": 3000,
+            "nextAction": {
+                "during": 3000,
+                "text": {
+                    "": {
+                        "text": "玩一会儿滑板~",
+                        "type": "chat",
+                        "btnText": "去聊天"
+                    }
+                }
+            }
+        }
+    ]
+}

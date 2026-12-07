@@ -1,0 +1,9 @@
+node_modules/
+release/
+dist*/
+_dev/
+交付包/
+*.log
+
+# 本地工作记录与自动化缓存
+.workbuddy/

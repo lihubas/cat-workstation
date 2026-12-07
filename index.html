@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>小鸭任务工作站</title>
+<!-- 第三方图标字体基础样式先加载，项目覆盖层 style.css 后置，层级更清晰 -->
+<link rel="stylesheet" href="assets/icons/remixicon.css">
+<link rel="stylesheet" href="style.css">
+<!-- Live2D 渲染栈（全部本地化到 assets/lib/，零 CDN 依赖）
+     顺序要求：PIXI → Cubism Core → pixi-live2d-display（最后者依赖前两者的全局变量）
+     PIXI 7.4.2 + pixi-live2d-display 0.4.0：这组是社区实际项目验证过的搭配。
+     曾试过 PIXI 8 + @jannchie 1.4，其 UMD 残留 process.env 且纹理会丢失，已放弃。 -->
+<script src="assets/lib/pixi.min.js"></script>
+<script src="assets/lib/live2dcubismcore.min.js"></script>
+<script src="assets/lib/pixi-live2d.min.js"></script>
+</head>
+<body>
+
+  <!-- ===== 收起态：桌面宠物（帧序列动画） ===== -->
+  <div id="catView">
+    <!-- 折叠态不再放常驻入口按钮：入口统一到桌面搭子的图标环里（最左那个四宫格）。
+         这个窗口平时隐藏，只在有提醒（下班/截图结果等）时浮出来显示气泡。
+         #catWrap / #catStack 保留但隐藏，便于随时回退到精灵图或 Live2D。 -->
+    <div id="catWrap" style="display:none">
+      <div id="meowBubble" class="meow-bubble">嘎～</div>
+      <div id="catBadge" class="badge">待提交 0 分</div>
+      <span id="catAffection" class="affection"><i class="ri-heart-3-fill" aria-hidden="true"></i>0</span>
+      <span id="catWeather" class="weather-chip"><i class="ri-sun-cloudy-line" aria-hidden="true"></i>--</span>
+      <div id="catStack">
+        <div id="petShadow"></div>
+        <canvas id="l2dCanvas" style="display:none"></canvas>
+        <!-- 默认透明：由 bootLive2D 决定显示 Live2D 还是精灵图，
+             避免启动瞬间先闪一下精灵图（蜡笔小新）再切换 -->
+        <div id="petSprite" style="opacity:0"></div>
+        <div id="petGear">
+          <div id="hkBand"></div>
+          <div id="hkMask"></div>
+        </div>
+        <div id="fxLayer"></div>
+        <div id="fxBeamL"></div>
+        <div id="fxBeamR"></div>
+        <div id="fxOrb"></div>
+        <div id="fxFlash"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 展开态：卡片式记录面板 ===== -->
+  <div id="panelView">
+    <div class="panel">
+      <header id="panelHeader">
+        <!-- 品牌区：logo + 名称（名称可在设置里改，过长自动省略） -->
+        <div class="h-brand">
+          <span class="h-logo"><i class="ri-basketball-line" aria-hidden="true"></i></span>
+          <span class="h-title" id="wsTitle" title="小鸭任务工作站">小鸭任务工作站</span>
+        </div>
+        <!-- 状态区：切换 + 倒计时 + 到期提醒 -->
+        <div class="h-status">
+          <div class="ws-wrap no-drag">
+            <button id="wsBtn" class="ws-btn" aria-haspopup="true" aria-expanded="false">
+              <span id="wsBtnTxt">CCTV1</span><i class="ri-arrow-down-s-line" aria-hidden="true"></i>
+            </button>
+            <div id="wsMenu" class="ws-menu">
+              <div class="ws-item" data-ws="cctv1"><b>CCTV1</b>计分平台<span class="ws-check"><i class="ri-check-line" aria-hidden="true"></i></span></div>
+              <div class="ws-item" data-ws="cctv5"><b>CCTV5</b>AI 工具箱<span class="ws-check"><i class="ri-check-line" aria-hidden="true"></i></span></div>
+            </div>
+          </div>
+          <span id="countdown" class="countdown" title="本月还剩几天">-- 天</span>
+          <span id="offWorkChip" class="off-chip no-drag" title="距下班时间，点击设置"><i class="ri-time-line" aria-hidden="true"></i>--</span>
+          <span id="dueBadge" class="due-badge no-drag" title="今天截止 / 已逾期的任务，点击查看" style="display:none"><i class="ri-alarm-line" aria-hidden="true"></i>0</span>
+        </div>
+        <!-- 操作区 -->
+        <div class="h-actions">
+          <button id="arrangeBtn" class="h-btn no-drag" title="编辑面板：拖动排序、折叠、隐藏" aria-label="编辑面板"><i class="ri-layout-masonry-line" aria-hidden="true"></i></button>
+          <button id="settingsBtn" class="h-btn no-drag" title="设置" aria-label="打开设置"><i class="ri-settings-3-line" aria-hidden="true"></i></button>
+          <button id="collapseBtn" class="h-btn no-drag" title="收起为小猫" aria-label="收起为小猫"><i class="ri-subtract-line" aria-hidden="true"></i></button>
+        </div>
+      </header>
+
+      <div class="panel-body">
+        <div id="scoreView">
+        <!-- 面板区块容器：每个区块可折叠、可拖动排序、可隐藏（编辑面板模式） -->
+        <div id="blocks">
+        <!-- 统计：三个主卡（任务数 / 待提交 / 已提交），点击各自筛选 -->
+        <section class="stats main">
+          <div class="stat st0" title="点击查看本月全部任务"><b id="stTasks">0</b><span>本月任务</span></div>
+          <div class="stat st1" title="点击查看待提交任务"><b id="stPending">0</b><span>待提交积分</span></div>
+          <div class="stat st2" title="点击查看已提交任务"><b id="stDone">0</b><span>已提交积分</span></div>
+        </section>
+
+        <!-- 目标总览：口径开关 + 环形进度 + 实际/时间双轨条 -->
+        <section class="goal-card" id="goalCard">
+          <div class="gc-top">
+            <div class="gc-chips no-drag" id="scopeChips">
+              <button type="button" data-scope="effective" class="on">仅已生效</button>
+              <button type="button" data-scope="all">含待审核</button>
+            </div>
+            <span class="gc-days" id="gcDays">—</span>
+          </div>
+          <div class="gc-mid">
+            <svg viewBox="0 0 120 120" class="gc-ring" role="img" aria-label="目标完成度">
+              <circle cx="60" cy="60" r="50" class="gc-ring-bg"></circle>
+              <circle cx="60" cy="60" r="50" class="gc-ring-fg" id="gcRingFg"></circle>
+              <text x="60" y="57" class="gc-pct" id="gcPct">--</text>
+              <text x="60" y="75" class="gc-cap">目标完成</text>
+            </svg>
+            <div class="gc-kpi">
+              <div class="gc-num"><b id="gcLeft">—</b><span class="gc-unit">分</span></div>
+              <div class="gc-subrow">
+                <span class="gc-sub">距目标还差</span>
+                <button id="gcSet" class="gc-set no-drag" type="button" title="设置本月积分目标">
+                  <i class="ri-edit-line" aria-hidden="true"></i><span>设目标</span>
+                </button>
+              </div>
+              <div class="gc-line" id="gcLine">目标 — · 已入账 —</div>
+            </div>
+          </div>
+          <div class="gc-track">
+            <div class="gc-trow">
+              <span>实际 <b id="gcActual">—</b></span>
+              <span class="gc-tgoal">时间 <b id="gcTime">—</b></span>
+            </div>
+            <div class="gc-bar"><i class="gc-fill" id="gcFill"></i><i class="gc-mark" id="gcMark"></i></div>
+          </div>
+          <!-- 待提交清单搬进目标卡：进度缺多少、还差什么，一处看完 -->
+          <div id="gcPending" class="pending-bar in-goal no-drag"></div>
+          <div class="gc-note" id="gcNote" style="display:none"></div>
+          <button id="moreDataBtn" class="more-data no-drag" type="button">
+            <i class="ri-arrow-down-s-line" aria-hidden="true"></i>更多数据 · 指标 / 趋势
+          </button>
+        </section>
+
+        <!-- 指标带：预测 + 额度 + 对比 + 节奏，收成一栏八格（4×2），不再各自成卡 -->
+        <section class="insight-bar" id="insightBar">
+          <div class="ib-cell ib-fc"><b id="fcNeed">—</b><span>需日均</span></div>
+          <div class="ib-cell ib-fc"><b id="fcOrders">—</b><span>折合单量</span></div>
+          <div class="ib-cell ib-fc"><b id="fcFore">—</b><span>按现速预计</span></div>
+          <div class="ib-cell ib-fc"><b id="stPerDay" class="clickable" title="每日应得分数，点击设置工作日与分配方式">—</b><span>每日额度</span></div>
+          <div class="ib-cell ib-cmp"><b id="stLastTasks" class="clickable" title="点击编辑上月任务量">0</b><span>上月任务</span></div>
+          <div class="ib-cell ib-cmp"><b id="stLastPts" class="clickable" title="点击编辑上月积分">0</b><span>上月积分</span></div>
+          <div class="ib-cell ib-cmp"><b id="stTrend">—</b><span>环比</span></div>
+          <div class="ib-cell ib-cmp"><b id="stDebt">—</b><span>节奏差</span></div>
+        </section>
+
+        <!-- 趋势与构成（默认收起，点标题展开） -->
+        <section class="card trend-card" id="trendCard">
+          <h3 class="tc-head no-drag" id="trendHead">
+            <i class="ri-line-chart-line" aria-hidden="true"></i>趋势与构成
+            <span class="tc-hint" id="tcHint"></span>
+            <i class="ri-arrow-down-s-line tc-arw" id="tcArw" aria-hidden="true"></i>
+          </h3>
+          <div class="tc-body" id="trendBody" style="display:none">
+            <div class="tc-sub">本月累计到账 vs 目标</div>
+            <svg id="tcChart" class="tc-chart" viewBox="0 0 380 132" preserveAspectRatio="none" role="img" aria-label="本月累计积分曲线"></svg>
+            <div class="tc-legend" id="tcLegend"></div>
+            <div class="tc-sub">积分构成（本月已提交）</div>
+            <div class="mix-bar" id="mixBar"></div>
+            <div class="mix-legend" id="mixLegend"></div>
+            <div class="tc-sub">本月完成</div>
+            <div class="tc-facts" id="tcFacts"></div>
+            <div class="tc-sub">按负责人（本月已提交）</div>
+            <div class="ow-list" id="ownerList"></div>
+          </div>
+        </section>
+
+        <!-- 新建任务 -->
+        <section class="card" id="addCard">
+          <h3><i class="ri-add-line" aria-hidden="true"></i>记一笔任务</h3>
+          <div id="editBanner" class="edit-banner" style="display:none">
+            <span class="eb-text"><i class="ri-pencil-line" aria-hidden="true"></i>正在编辑：<b id="editName"></b>（可重选类型与数量）</span>
+            <button id="cancelEditBtn" class="mini-btn" type="button" title="放弃编辑，回到新建模式"><i class="ri-close-line" aria-hidden="true"></i>取消编辑</button>
+          </div>
+          <div class="form">
+            <!-- 第一行：任务名 + 保存。记任务是高频动作，一行内完成 -->
+            <div class="row-name full">
+              <input id="fName" type="text" placeholder="记一笔任务…" autocomplete="off">
+              <button id="addBtn" class="primary add-go" type="button">保存</button>
+            </div>
+            <!-- 类型快选：默认只显示这一行，点「更多选项」才出负责人/截止/文件 -->
+            <div id="typePicker" class="type-picker full no-drag"></div>
+            <div class="full owner-row no-drag">
+              <div class="owner-wrap">
+                <input id="fOwner" type="text" placeholder="负责人" autocomplete="off">
+                <div id="ownerDrop" class="owner-drop no-drag"></div>
+              </div>
+              <div class="type-sum">本单合计 <b id="fPts">0</b> 分</div>
+            </div>
+            <div class="path-row full no-drag">
+              <input id="fDue" type="date" title="要求完成时间（可留空）">
+              <input id="fPath" type="text" placeholder="文件位置（可选）">
+              <button id="pickPathBtn" class="mini-btn" type="button" title="选择文件夹" aria-label="选择文件夹"><i class="ri-folder-open-line" aria-hidden="true"></i>浏览</button>
+            </div>
+            <button id="moreOptBtn" class="more-opt full" type="button">
+              <i class="ri-add-line" aria-hidden="true"></i>更多选项 · 负责人 / 截止 / 文件
+            </button>
+          </div>
+        </section>
+
+        <!-- 任务列表 -->
+        <section class="card" id="listCard">
+          <!-- 头部一行装下：筛选页签 + 搜索开关。搜索框平时收起，点放大镜才展开 -->
+          <div class="list-head no-drag">
+            <div id="filterTabs" class="tabs">
+              <button data-filter="month" class="active">本月</button>
+              <button data-filter="pending">待提交</button>
+              <button data-filter="done">已提交</button>
+              <button data-filter="all">所有月份</button>
+            </div>
+            <button id="searchToggle" class="lh-btn" type="button" title="搜索任务" aria-label="搜索任务">
+              <i class="ri-search-line" aria-hidden="true"></i>
+            </button>
+            <button id="filterBtn" class="lh-btn" type="button" title="按类型 / 负责人 / 积分筛选" aria-label="筛选">
+              <i class="ri-filter-3-line" aria-hidden="true"></i>
+            </button>
+          </div>
+          <!-- 待提交检查栏：列表区第一条，先看要交什么，再搜索筛选 -->
+          <div id="pendingBar" class="pending-bar no-drag"></div>
+          <div class="search-row no-drag" id="searchRow" style="display:none">
+            <i class="ri-search-line search-ico" aria-hidden="true"></i>
+            <input id="searchInput" type="text" placeholder="搜索任务名称">
+          </div>
+          <div id="filterPanel" class="filter-panel no-drag">
+            <!-- 类型切片由 renderFpTypes() 按配置生成，跟着筛选面板一起出现 -->
+            <div id="fpTypes" class="fp-chips type-slicer no-drag"></div>
+            <div class="fp-line"><span class="fp-label">负责人</span>
+              <select id="fpOwner"><option value="">全部</option></select>
+            </div>
+            <div class="fp-line"><span class="fp-label">积分</span>
+              <select id="fpPts">
+                <option value="">全部</option>
+                <option value="0-50">50 及以下</option>
+                <option value="51-100">51 ~ 100</option>
+                <option value="101-200">101 ~ 200</option>
+                <option value="201-999999">200 以上</option>
+              </select>
+            </div>
+            <div class="fp-line fp-last">
+              <button id="fpClear" class="mini-btn"><i class="ri-close-line" aria-hidden="true"></i>清除筛选</button>
+              <span id="fpCount" class="fp-count"></span>
+            </div>
+          </div>
+          <div id="taskList"></div>
+        </section>
+        </div><!-- /blocks -->
+        </div><!-- /scoreView -->
+
+        <!-- 设置：独立视图，进入后隐藏记分页 / 工具箱 -->
+        <section id="settingsView" class="st-view" style="display:none" role="region" aria-label="设置">
+          <div class="st-head">
+            <button id="setBack" class="st-back" type="button" title="返回工作台" aria-label="返回工作台"><i class="ri-arrow-left-line" aria-hidden="true"></i></button>
+            <span class="st-head-title">设置</span>
+            <div class="st-head-actions">
+              <button id="setCancel" class="st-ghost" type="button">取消</button>
+              <button id="setOk" class="st-primary" type="button">保存</button>
+            </div>
+          </div>
+
+          <div class="st-body">
+            <nav class="st-nav no-drag" id="stNav" aria-label="设置分组">
+              <div class="st-nav-label">分组</div>
+              <button class="st-navitem active" data-sec="sec-basic" type="button">
+                <i class="ri-settings-4-line" aria-hidden="true"></i><span>基本</span>
+              </button>
+              <button class="st-navitem" data-sec="sec-score" type="button">
+                <i class="ri-bar-chart-box-line" aria-hidden="true"></i><span>计分</span>
+              </button>
+              <button class="st-navitem" data-sec="sec-work" type="button">
+                <i class="ri-calendar-event-line" aria-hidden="true"></i><span>工作日</span>
+              </button>
+              <button class="st-navitem" data-sec="sec-pet" type="button">
+                <i class="ri-emotion-happy-line" aria-hidden="true"></i><span>桌宠</span>
+              </button>
+              <button class="st-navitem" data-sec="sec-view" type="button">
+                <i class="ri-eye-line" aria-hidden="true"></i><span>显示</span>
+              </button>
+              <button class="st-navitem" data-sec="sec-alert" type="button">
+                <i class="ri-notification-3-line" aria-hidden="true"></i><span>提醒</span>
+              </button>
+              <button class="st-navitem" data-sec="sec-data" type="button">
+                <i class="ri-database-2-line" aria-hidden="true"></i><span>数据</span>
+              </button>
+              <div class="st-nav-foot">
+                <span class="st-ver">v1.0.0</span>
+                <span class="st-key"><kbd>Esc</kbd> 关闭</span>
+              </div>
+            </nav>
+
+            <div class="st-main no-drag" id="stMain">
+              <section class="st-sec" id="sec-basic">
+                <div class="st-sec-title">基本</div>
+                <div class="st-sec-rule"></div>
+                <div class="st-card">
+                  <div class="st-row">
+                    <div class="st-info">
+                      <div class="st-t">工作台名称</div>
+                      <div class="st-d">显示在顶部栏和窗口标题上</div>
+                    </div>
+                    <div class="st-ctl">
+                      <input id="setWsName" type="text" placeholder="小鸭任务工作站" maxlength="40" aria-describedby="setWsNameHint">
+                      <div class="st-hint" id="setWsNameHint">0/16</div>
+                    </div>
+                  </div>
+                  <div class="st-row">
+                    <div class="st-info">
+                      <div class="st-t">昵称</div>
+                      <div class="st-d">显示在问候语和提醒消息里</div>
+                    </div>
+                    <div class="st-ctl"><input id="setIdInput" type="text" placeholder="输入你的 ID 名"></div>
+                  </div>
+                  <div class="st-row">
+                    <div class="st-info">
+                      <div class="st-t">主题色</div>
+                      <div class="st-d">影响按钮、进度条和桌宠气泡</div>
+                    </div>
+                    <div class="st-ctl"><div id="swatches" class="swatches"></div></div>
+                  </div>
+                  <div class="st-row">
+                    <div class="st-info">
+                      <div class="st-t">气泡颜色</div>
+                      <div class="st-d">桌宠说话时气泡的底色</div>
+                    </div>
+                    <div class="st-ctl">
+                      <div class="color-row">
+                        <input id="setBubbleColor" type="color" value="#ffffff">
+                        <span class="range-txt" id="setBubbleColorTxt">默认白</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="st-row">
+                    <div class="st-info">
+                      <div class="st-t">一键作图网址</div>
+                      <div class="st-d">点底部「作图」时用浏览器打开</div>
+                    </div>
+                    <div class="st-ctl"><input id="setArtInput" type="text" placeholder="https://你的作图网页地址"></div>
+                  </div>
+                </div>
+              </section>
+
+              <section class="st-sec" id="sec-score">
+                <div class="st-sec-title">计分</div>
+                <div class="st-sec-rule"></div>
+                <div class="st-card">
+                  <div class="st-block">
+                    <div class="st-block-head">
+                      <div class="st-t">类型与分值</div>
+                      <div class="st-d">左标签、中单价、右单位；可随时添加新类型，保存后立即生效</div>
+                    </div>
+                    <div id="rateEditor" class="rate-editor"></div>
+                    <div id="rateHint" class="rate-hint"></div>
+                  </div>
+                </div>
+              </section>
+
+              <section class="st-sec" id="sec-work">
+                <div class="st-sec-title">工作日</div>
+                <div class="st-sec-rule"></div>
+                <div class="st-card">
+                  <div class="st-row st-row-top">
+                    <div class="st-info">
+                      <div class="st-t">工作日</div>
+                      <div class="st-d">决定月目标摊到哪几天，点一下切换</div>
+                    </div>
+                    <div class="st-ctl st-ctl-wide"><div id="wdPicker" class="wd-picker"></div></div>
+                  </div>
+                  <div class="st-row">
+                    <div class="st-info">
+                      <div class="st-t">每日得分怎么算</div>
+                      <div class="st-d">均摊按目标除工作日；固定按你填的数</div>
+                    </div>
+                    <div class="st-ctl">
+                      <select id="setScoreMode">
+                        <option value="even">均摊：本月目标 ÷ 工作日数</option>
+                        <option value="fixed">固定：每天一个固定分值</option>
+                      </select>
+                      <input id="setDailyFixed" type="number" min="1" step="1" placeholder="每日固定分值，如 100">
+                    </div>
+                  </div>
+                  <div class="st-row st-row-top">
+                    <div class="st-info">
+                      <div class="st-t">节假日</div>
+                      <div class="st-d">额外休息日，逗号或换行分隔，区间用 ~ 连</div>
+                    </div>
+                    <div class="st-ctl"><textarea id="setHolidays" rows="2" placeholder="2026-10-01~2026-10-07"></textarea></div>
+                  </div>
+                  <div class="st-row st-row-top">
+                    <div class="st-info">
+                      <div class="st-t">调休上班日</div>
+                      <div class="st-d">周末但要上班的日子，优先级最高</div>
+                    </div>
+                    <div class="st-ctl"><textarea id="setMakeup" rows="2" placeholder="2026-11-21"></textarea></div>
+                  </div>
+                  <!-- 预览整行铺开：原来左边留了个空的 st-info，白占 300px -->
+                  <div id="wdHint" class="wd-hint wd-hint-block"></div>
+                </div>
+              </section>
+
+              <section class="st-sec" id="sec-pet">
+                <div class="st-sec-title">桌宠</div>
+                <div class="st-sec-rule"></div>
+                <div class="st-card">
+                  <div class="st-row">
+                    <div class="st-info">
+                      <div class="st-t">桌宠形象</div>
+                      <div class="st-d">assets/l2d 下的 Live2D 模型</div>
+                    </div>
+                    <div class="st-ctl"><select id="setL2dModel"></select></div>
+                  </div>
+                  <div class="st-row">
+                    <div class="st-info">
+                      <div class="st-t">桌宠大小</div>
+                      <div class="st-d">折叠态窗口会跟着一起缩放</div>
+                    </div>
+                    <div class="st-ctl">
+                      <div class="range-row">
+                        <input id="setPetScale" type="range" min="60" max="220" step="10" value="100">
+                        <span class="range-txt" id="setPetScaleTxt">100%</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="st-row">
+                    <div class="st-info">
+                      <div class="st-t">就寝时间</div>
+                      <div class="st-d">过点后桌宠自动睡觉，早晨自动醒来</div>
+                    </div>
+                    <div class="st-ctl"><input id="setSleepInput" type="time" step="300"></div>
+                  </div>
+                </div>
+              </section>
+
+              <section class="st-sec" id="sec-view">
+                <div class="st-sec-title">显示</div>
+                <div class="st-sec-rule"></div>
+                <div class="st-card">
+                  <div id="hideEditor"></div>
+                </div>
+              </section>
+
+              <section class="st-sec" id="sec-alert">
+                <div class="st-sec-title">提醒</div>
+                <div class="st-sec-rule"></div>
+                <div class="st-card">
+                  <div class="st-row">
+                    <div class="st-info">
+                      <div class="st-t">下班提醒</div>
+                      <div class="st-d">到点弹系统通知，桌宠也会喊你收工</div>
+                    </div>
+                    <div class="st-ctl"><input id="setOffInput" type="time" step="300"></div>
+                  </div>
+                  <div class="st-row">
+                    <div class="st-info">
+                      <div class="st-t">所在城市</div>
+                      <div class="st-d">用于天气感知，如 杭州 / 上海 / 北京</div>
+                    </div>
+                    <div class="st-ctl"><input id="setCity" type="text" placeholder="杭州" maxlength="12"></div>
+                  </div>
+                  <div class="st-row">
+                    <div class="st-info">
+                      <div class="st-t">开机自动启动</div>
+                      <div class="st-d">登录 Windows 后自动打开工作站</div>
+                    </div>
+                    <div class="st-ctl">
+                      <label class="switch-row">
+                        <input id="setAutoLaunch" type="checkbox">
+                        <span class="switch"></span>
+                        <span class="switch-txt" id="setAutoLaunchTxt">关闭</span>
+                      </label>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <section class="st-sec" id="sec-data">
+                <div class="st-sec-title">数据</div>
+                <div class="st-sec-rule"></div>
+                <div class="st-card">
+                  <div class="st-row">
+                    <div class="st-info">
+                      <div class="st-t">导出备份</div>
+                      <div class="st-d">把全部任务导出成 JSON 文件</div>
+                    </div>
+                    <div class="st-ctl"><button id="backupBtn" class="st-btn" type="button">导出</button></div>
+                  </div>
+                  <div class="st-row">
+                    <div class="st-info">
+                      <div class="st-t">导入恢复</div>
+                      <div class="st-d">从备份文件恢复，会覆盖当前数据</div>
+                    </div>
+                    <div class="st-ctl"><button id="restoreBtn" class="st-btn st-btn-danger" type="button">导入</button></div>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>
+        </section>
+
+
+        <!-- CCTV5：AI 工具箱 -->
+        <div id="aiView">
+          <!-- 工具箱列表态 -->
+          <div id="aiBox">
+            <div class="ai-head">
+              <span class="ai-title"><i class="ri-sparkling-2-line" aria-hidden="true"></i>AI 工具箱</span>
+              <span class="ai-hint">点击卡片直接进入 · <i class="ri-global-line" aria-hidden="true"></i>用浏览器打开</span>
+            </div>
+            <div class="ai-layout">
+              <div id="aiCats" class="ai-cats"></div>
+              <div id="aiGrid" class="ai-grid"></div>
+            </div>
+          </div>
+          <!-- 内嵌应用态（webview 填满面板） -->
+          <div id="aiFrame" class="ai-frame">
+            <div class="ai-frame-bar no-drag">
+              <button id="aiBack" class="mini-btn" title="返回工具箱"><i class="ri-arrow-left-line" aria-hidden="true"></i>返回</button>
+              <span id="aiFrameTitle" class="ai-frame-title">AI 应用</span>
+              <span class="ai-zoom no-drag">
+                <button id="aiZoomOut" class="mini-btn" title="缩小"><i class="ri-zoom-out-line" aria-hidden="true"></i></button>
+                <span id="aiZoomVal">100%</span>
+                <button id="aiZoomIn" class="mini-btn" title="放大"><i class="ri-zoom-in-line" aria-hidden="true"></i></button>
+                <button id="aiZoomFit" class="mini-btn" title="等比例还原 100%" aria-label="等比例还原"><i class="ri-aspect-ratio-line" aria-hidden="true"></i></button>
+                <button id="aiBrowser" class="mini-btn" title="用浏览器打开" aria-label="用浏览器打开"><i class="ri-global-line" aria-hidden="true"></i></button>
+              </span>
+            </div>
+            <div class="ai-frame-host">
+              <webview id="aiWeb" partition="persist:ai-tools" allowpopups></webview>
+              <div id="aiLoading" class="ai-loading">
+                <span id="aiLoadingTxt">正在进入应用…</span>
+                <button id="aiLoadingRetry" class="mini-btn" type="button" style="display:none">
+                  <i class="ri-refresh-line" aria-hidden="true"></i>重新加载
+                </button>
+                <button id="aiLoadingBrowser" class="mini-btn" type="button" style="display:none">
+                  <i class="ri-global-line" aria-hidden="true"></i>用浏览器打开
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer>
+        <input id="monthInput" type="month">
+        <button id="artBtn" class="art-btn" title="在浏览器打开作图网页（网址可在设置里更换）"><i class="ri-palette-line" aria-hidden="true"></i>作图</button>
+        <button id="reportBtn" class="primary" title="生成月度报告（网页版，可打印）"><i class="ri-bar-chart-box-line" aria-hidden="true"></i>月报</button>
+        <button id="excelBtn" class="art-btn" title="导出本月任务资料（Excel 表格）" aria-label="导出本月任务"><i class="ri-download-2-line" aria-hidden="true"></i></button>
+        <button id="quitBtn" class="danger ghost" title="退出应用">退出</button>
+        <span id="pzGrip" class="pz-grip no-drag" title="拖拽调整窗口大小 · 双击还原"><i class="ri-expand-diagonal-line" aria-hidden="true"></i></span>
+      </footer>
+    </div>
+  </div>
+
+<!-- 右键菜单（仿 VPet） -->
+<!-- 折叠态右键菜单：桌宠形象迁到独立的桌面搭子窗口后，
+     这里只保留对「工作台入口」和「搭子开关」有意义的操作 -->
+<div id="petMenu" class="pet-menu">
+  <div class="pm-item" data-act="open"><span class="pm-ico"><i class="ri-layout-grid-fill" aria-hidden="true"></i></span>打开工作台</div>
+  <div class="pm-item" data-act="dazi"><span class="pm-ico"><i class="ri-user-smile-line" aria-hidden="true"></i></span><span id="pmDaziTxt">收起桌面搭子</span></div>
+  <div class="pm-item" data-act="shot"><span class="pm-ico"><i class="ri-camera-line" aria-hidden="true"></i></span>截个图</div>
+  <div class="pm-sep"></div>
+  <div class="pm-item" data-act="hide"><span class="pm-ico"><i class="ri-eye-off-line" aria-hidden="true"></i></span>隐藏本窗口</div>
+  <div class="pm-item" data-act="quit"><span class="pm-ico"><i class="ri-shut-down-line" aria-hidden="true"></i></span>退出</div>
+</div>
+
+<!-- 通用提示条（下班提醒等） -->
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<!-- 编辑弹窗 -->
+<div id="editModal" class="modal-mask" role="dialog" aria-modal="true" aria-labelledby="emTitle">
+  <div class="modal-box">
+    <div class="modal-title" id="emTitle"></div>
+    <input id="emInput" type="number" min="0" placeholder="输入数字，留空清除">
+    <div class="modal-btns">
+      <button id="emOk" class="primary">确定</button>
+      <button id="emCancel" class="ghost danger">取消</button>
+    </div>
+  </div>
+</div>
+
+<script src="assets/ai/tools.js"></script>
+<script src="assets/pet/character.js"></script>
+<script src="assets/l2d.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

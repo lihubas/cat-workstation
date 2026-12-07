@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>HY_pet</title>
+    <link rel="stylesheet" href="main.css">
+    <link rel="stylesheet" href="pomodoro.css">
+    <!-- 原版这里还有一行 Font Awesome CDN，实测页面未使用任何 fa- 图标类，已去掉 -->
+    <!-- 原版为 https://ife.gtimg.com/public/sgpet/sgpet-1.4.7.js（会联网校验搜狗账号），
+         现替换为本地等价实现 sgpet-local.js：接口一致、行为一致、完全离线 -->
+    <script src="./sgpet-local.js"></script>
+</head>
+
+<body>
+    <!-- <script type="module" src="/dist/my-lib.js"></script> -->
+    <!-- <script src="/dist/sgpet.min.js"></script> -->
+    <div class="root" id="root">
+        <div id="main_div" class="main_div main_div_animation">
+            <div id="pet" class="pet_div" style="margin-left: 40px; margin-top: 44px;">
+                <img id="pet_img" width="120" height="120" src="./build/client/pc-pet/assets/pet_still.png">
+            </div>
+        </div>
+        <!-- 番茄钟容器，默认隐藏 -->
+        <div id="pomodoro-container" class="pomodoro-container" style="display: none; width: 240px; height: 240px; background: transparent; overflow: hidden;">
+            <div class="page" id="canvas" style="width: 240px; height: 240px; position: relative;">
+                <img id="bg" class="layer" src="./build/client/pc-pet/assets/pomodoro/bg.png" alt="bg" style="left:16px; top:10px; width:209px; height:221px; z-index:1;" />
+                
+                <!-- 模式选择 -->
+                <img id="work-mode-btn" class="layer btn" src="./build/client/pc-pet/assets/pomodoro/work_mode_selected.png" alt="work_mode" style="left:60px; top:78px; width:59px; height:14px; z-index:5;" />
+                <img id="selection-bg" class="layer" src="./build/client/pc-pet/assets/pomodoro/selection_bg.png" alt="selection_bg" style="left:57px; top:74px; width:66px; height:22px; z-index:4;" />
+                <img id="break-mode-btn" class="layer btn" src="./build/client/pc-pet/assets/pomodoro/break_mode.png" alt="break_mode" style="left:121px; top:78px; width:60px; height:14px; z-index:5;" />
+                
+                <!-- 控制按钮 -->
+                <img id="start-btn" class="layer btn" src="./build/client/pc-pet/assets/pomodoro/start.png" alt="start" style="left:50px; top:44px; width:28px; height:28px; z-index:9; display:none;" />
+                <img id="pause-btn" class="layer btn" src="./build/client/pc-pet/assets/pomodoro/pause.png" alt="pause" style="left:50px; top:44px; width:28px; height:28px; z-index:8;" />
+                <img id="reset-btn" class="layer btn" src="./build/client/pc-pet/assets/pomodoro/reset.png" alt="reset" style="left:163px; top:44px; width:28px; height:28px; z-index:10;" />
+                
+                <!-- 装饰/人物 -->
+                <img id="character" class="layer" src="./build/client/pc-pet/assets/pomodoro/character.png" alt="character" style="left:64px; top:94px; width:118px; height:131px; z-index:11;" />
+                
+                <!-- 时间显示 -->
+                <img id="min-tens" class="layer" src="./build/client/pc-pet/assets/pomodoro/digits/3.png" alt="min_tens" style="left:86px; top:52px; width:14px; height:14px; z-index:14;" />
+                <img id="min-units" class="layer" src="./build/client/pc-pet/assets/pomodoro/digits/0.png" alt="min_units" style="left:103px; top:52px; width:14px; height:14px; z-index:17;" />
+                <img id="colon" class="layer" src="./build/client/pc-pet/assets/pomodoro/colon.png" alt="colon" style="left:117px; top:53px; width:6px; height:14px; z-index:12;" />
+                <img id="sec-tens" class="layer" src="./build/client/pc-pet/assets/pomodoro/digits/0.png" alt="sec_tens" style="left:124px; top:52px; width:14px; height:14px; z-index:16;" />
+                <img id="sec-units" class="layer" src="./build/client/pc-pet/assets/pomodoro/digits/0.png" alt="sec_units" style="left:140px; top:52px; width:14px; height:14px; z-index:15;" />
+                
+                <!-- 关闭按钮 -->
+                <img id="close-pomodoro-btn" class="layer btn" src="./build/client/pc-pet/assets/pomodoro/close_btn.png" alt="close_btn" style="left:204px; top:5px; width:24px; height:24px; z-index:13;" />
+            </div>
+        </div>
+    </div>
+    <script>
+        if (sgpet && sgpet.createApp) {
+            window.sgpetApp = sgpet.createApp({
+                attach: '#pet', // 必须；宠物动画实体, 外层根元素的id，如上实例的pet元素
+                zIndex: 100, // SDK提供组件的层级,便于后续组件能力层级定位，默认为1
+            });
+        }
+    </script>
+    <script src="./build/client/pc-pet/pages/common.js"></script>
+    <script src="./build/client/pc-pet/pages/utils.js"></script>
+    <script src="./build/client/pc-pet/pages/config.js"></script>
+    <script src="./build/client/pc-pet/pages/ui.js"></script>
+    <script src="./build/client/pc-pet/pages/animation.js"></script>
+    <script src="./build/client/pc-pet/pages/interactive.js"></script>
+    <script src="./build/client/pc-pet/pages/events.js"></script>
+    <script src="./build/client/pc-pet/pages/chase.js"></script>
+    <script src="pomodoro.js"></script>
+    <script src="./build/client/pc-pet/pages/main.js"></script>
+    <!-- // test -->
+</body>
+
+</html>
