@@ -27,6 +27,7 @@ contextBridge.exposeInMainWorld('api', {
   openExternal: (u) => ipcRenderer.invoke('shell:openExternal', u),
   getWeather: (city) => ipcRenderer.invoke('pet:weather', city),
   checkUpdate: () => ipcRenderer.invoke('app:checkUpdate'),
+  runtime: () => ipcRenderer.invoke('app:runtime'),
   appVersion: () => ipcRenderer.invoke('app:version'),
   screenshot: () => ipcRenderer.invoke('pet:screenshot'),
   listL2dModels: () => ipcRenderer.invoke('l2d:listModels'),

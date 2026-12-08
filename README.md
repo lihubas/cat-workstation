@@ -1,11 +1,11 @@
 # 小鸭任务工作站 · Cat Workstation
 
-[![version](https://img.shields.io/badge/version-1.0.0-ff8340)](https://github.com/lihubas/cat-workstation/releases)
+[![version](https://img.shields.io/badge/version-1.0.1-ff8340)](https://github.com/lihubas/cat-workstation/releases)
 [![platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078d4)](https://github.com/lihubas/cat-workstation/releases)
 [![electron](https://img.shields.io/badge/Electron-33-47848f)](https://www.electronjs.org/)
 [![license](https://img.shields.io/badge/code-MIT-4caf7d)](./LICENSE)
 
-> 初代版本 v1.0.0（2026-12-07）
+> 当前 v1.0.1（2026-12-08）· 初代版本发布于 2026-12-07
 
 一个给自己用的桌面工作台：平时是桌面上会走会停的小鸭子，点开是一屏就能看完的任务面板。
 Electron 33 + 原生 JS，不依赖框架，也没有构建步骤——改完直接跑。
@@ -33,8 +33,8 @@ npm start
 
 | 文件 | 说明 |
 |---|---|
-| `CatWorkstation-Setup-1.0.0.exe` | 安装版：可选安装位置，自动建桌面 / 开始菜单快捷方式，约 125MB |
-| `CatWorkstation-Portable-1.0.0.exe` | 便携版：免安装，双击即用，放 U 盘也行，约 114MB |
+| `CatWorkstation-Setup-1.0.1.exe` | 安装版：可选安装位置，自动建桌面 / 开始菜单快捷方式，约 125MB |
+| `CatWorkstation-Portable-1.0.1.exe` | 便携版：免安装，双击即用，放 U 盘也行，约 114MB |
 
 两个版本都**未做代码签名**，首次运行 Windows 会提示「未知发布者」——点「更多信息 → 仍要运行」即可。
 数据都在 `%APPDATA%\cat-workstation`，卸载或覆盖安装都不会丢。
@@ -464,9 +464,27 @@ footer
 
 上一版的折叠 / 拖动排序 / 隐藏都还在（顶栏田字格按钮）。因为三个主块不再有标题条，编辑态改为把 ↑↓ 眼睛浮在卡片右上角，并给卡片让出 24px 顶边，避免按钮压住数字。
 
+## 更新日志
+
+### v1.0.1（2026-12-08）
+
+**修掉「每天启动看到的版本不一样」** —— 两个根因：
+
+- **数据目录分裂**：源码模式跑是 `%APPDATA%\cat-workstation`，打包版（尤其便携版）跑是 `%APPDATA%\Electron`，
+  于是同一台机器上两套数据：一边 61 条任务、一边空白。现在显式把 userData 钉死在 `%APPDATA%\cat-workstation`，
+  任何运行方式都读同一份。
+- **开机自启指错地方**：便携版把自启写成了 Temp 解压目录，Temp 一清就失效；安装版多带了一个 app 路径参数；
+  换过名字还会遗留多条自启项。现在按运行方式分别写正确目标，并在写入前清掉所有旧项，系统里只留一条入口。
+
+另外：「设置 → 关于」新增「运行方式」，直接显示当前是源码 / 安装版 / 便携版以及程序路径，方便自查。
+
+### v1.0.0（2026-12-07）
+
+首个版本：一屏工作台、一行式任务卡、跨月结算、可编辑面板、桌面搭子。
+
 ## 更新与版本
 
-当前版本 **v1.0.0**。
+当前版本 **v1.0.1**。
 
 | 方式 | 怎么做 |
 |---|---|

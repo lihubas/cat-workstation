@@ -1,6 +1,25 @@
 const { app, BrowserWindow, ipcMain, Notification, shell, screen, dialog, Tray, Menu, session, net, clipboard } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const { execFile } = require('child_process');
+
+/* ==========================================================
+   数据目录统一（关键！）
+   ----------------------------------------------------------
+   源码模式跑时 app.name = package.json 的 name → %APPDATA%\cat-workstation；
+   打包版（特别是便携版）跑时 app.name 会变成 "Electron" → %APPDATA%\Electron，
+   于同一台机器上出现两个数据目录：任务数、布局、设置全都不一样，
+   表现就是「每天启动看到的版本不一样」。
+
+   这里显式把 userData 钉死在一个路径，任何模式、任何版本都读同一份数据。
+   必须放在所有 app.getPath('userData') 调用之前（本文件最顶部）。
+   ========================================================== */
+const DATA_DIR_NAME = 'cat-workstation';
+try {
+  app.setPath('userData', path.join(app.getPath('appData'), DATA_DIR_NAME));
+} catch (e) {
+  console.error('setPath(userData) failed', e);
+}
 
 let win = null;
 let posTimer = null;
@@ -334,13 +353,38 @@ function checkOffWork() {
 }
 
 // ---------- 开机自动启动 ----------
+/* 自启到底该指向谁，三种运行方式完全不同：
+   · 便携版：exe 每次解压到随机 Temp 目录，必须写 PORTABLE_EXECUTABLE_FILE（原始 exe），
+     否则注册表里留下一条指向临时目录的死链接 —— 这就是"每天启动的版本不一样"的根因；
+   · 安装版：直接指向安装目录的 exe，不要再带 app 路径参数（那会被当成"要打开的文件"）；
+   · 源码模式：electron.exe + 项目目录。 */
+function loginTarget() {
+  const portable = process.env.PORTABLE_EXECUTABLE_FILE;
+  if (portable) return { path: portable, args: [] };
+  if (app.isPackaged) return { path: process.execPath, args: [] };
+  return { path: process.execPath, args: [app.getAppPath()] };
+}
+/* 历史遗留的自启项：换过名字/换过运行方式后会各留一条，多入口就是多版本。
+   写新之前先把「不是当前这条」的都删掉，保证系统里只有唯一入口。 */
+const RUN_KEY = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run';
+const LOGIN_NAMES = ['electron.app.小鸭任务工作站', 'electron.app.Electron', '小鸭任务工作站', 'cat-workstation'];
+function clearStaleLoginItems() {
+  const keep = 'electron.app.' + app.name;
+  LOGIN_NAMES.filter(n => n !== keep).forEach(n => {
+    execFile('reg', ['delete', RUN_KEY, '/v', n, '/f'], () => {});
+  });
+}
+function writeAutoLaunch(on) {
+  const t = loginTarget();
+  app.setLoginItemSettings({ openAtLogin: !!on, path: t.path, args: t.args });
+  if (on) clearStaleLoginItems();
+  log('autoLaunch ' + (on ? 'ON -> ' + t.path + ' ' + t.args.join(' ') : 'OFF'));
+  return app.getLoginItemSettings().openAtLogin;
+}
 function applyAutoLaunch() {
   try {
     const st = loadState();
-    const on = !!(st.settings && st.settings.autoStart);
-    // 指向 electron.exe + 应用目录（与「启动猫猫工作站.bat」等价）
-    app.setLoginItemSettings({ openAtLogin: on, path: process.execPath, args: [app.getAppPath()] });
-    log('autoLaunch applied: ' + on);
+    writeAutoLaunch(!!(st.settings && st.settings.autoStart));
   } catch (err) {
     log('applyAutoLaunch failed: ' + (err && err.stack ? err.stack : err));
   }
@@ -482,8 +526,7 @@ ipcMain.on('app:alive', () => log('RENDERER UI ALIVE'));
 // 开机启动开关：enabled=true 写入注册表 Run 项，false 移除；返回当前系统状态
 ipcMain.handle('app:setAutoLaunch', (e, enabled) => {
   try {
-    app.setLoginItemSettings({ openAtLogin: !!enabled, path: process.execPath, args: [app.getAppPath()] });
-    const ok = app.getLoginItemSettings().openAtLogin;
+    const ok = writeAutoLaunch(!!enabled);
     log('autoLaunch set: ' + enabled + ' -> system=' + ok);
     return ok;
   } catch (err) {
@@ -720,6 +763,17 @@ async function checkUpdate() {
 }
 ipcMain.handle('app:checkUpdate', () => checkUpdate());
 ipcMain.handle('app:version', () => appVersion());
+ipcMain.handle('app:runtime', () => {
+  const portable = process.env.PORTABLE_EXECUTABLE_FILE || '';
+  return {
+    version: appVersion(),
+    packaged: app.isPackaged,
+    portable: !!portable,
+    exe: portable || process.execPath,
+    appPath: app.getAppPath(),
+    autoLaunch: (() => { try { return app.getLoginItemSettings().openAtLogin; } catch { return false; } })()
+  };
+});
 
 /* ---------- 天气感知（参考仓库「时间与天气」：免 key 的 Open-Meteo） ---------- */
 async function netGetJson(url) {

@@ -2154,6 +2154,18 @@ function fillAbout() {
   if (window.api && window.api.appVersion) {
     window.api.appVersion().then(setVer).catch(() => {});
   }
+  /* 运行方式：让你一眼看出现在跑的是哪一份（源码 / 安装版 / 便携版） */
+  if (window.api && window.api.runtime) {
+    window.api.runtime().then(rt => {
+      const el = $('aboutRuntime');
+      if (!el) return;
+      const mode = rt.portable ? '便携版' : (rt.packaged ? '安装版' : '源码模式');
+      const file = String(rt.exe || '').replace(/^.*[\\/]/, '');
+      el.textContent = mode + ' · ' + file + (rt.packaged ? '' : '（改代码即时生效）');
+      el.title = '程序：' + rt.exe + '\n应用目录：' + rt.appPath +
+        '\n开机自启：' + (rt.autoLaunch ? '已开启' : '未开启');
+    }).catch(() => {});
+  }
   if (UPDATE_LAST) renderUpdateResult(UPDATE_LAST, false);
 }
 

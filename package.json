@@ -1,6 +1,6 @@
 {
   "name": "cat-workstation",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "桌面浮动桌宠 + 任务计分工作台",
   "main": "main.js",
   "scripts": {
