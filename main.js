@@ -1,7 +1,7 @@
 const { app, BrowserWindow, ipcMain, Notification, shell, screen, dialog, Tray, Menu, session, net, clipboard } = require('electron');
 const path = require('path');
 const fs = require('fs');
-const { execFile } = require('child_process');
+const { execFile, execFileSync } = require('child_process');
 
 /* ==========================================================
    数据目录统一（关键！）
@@ -369,17 +369,68 @@ function loginTarget() {
 const RUN_KEY = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run';
 const LOGIN_NAMES = ['electron.app.小鸭任务工作站', 'electron.app.Electron', '小鸭任务工作站', 'cat-workstation'];
 function clearStaleLoginItems() {
-  const keep = 'electron.app.' + app.name;
-  LOGIN_NAMES.filter(n => n !== keep).forEach(n => {
-    execFile('reg', ['delete', RUN_KEY, '/v', n, '/f'], () => {});
+  /* 必须同步、且必须在写入之前调用。
+     之前是「先写、再按 app.name 算出 keep 去删别的」——一旦 app.name 与
+     Electron 实际写入的键名不一致（打包版常见），就会把刚写的那条删掉，
+     于是 UI 显示已开启、注册表却是空的。 */
+  LOGIN_NAMES.forEach(n => {
+    try { execFileSync('reg', ['delete', RUN_KEY, '/v', n, '/f'], { stdio: 'ignore' }); } catch {}
   });
 }
+/* 启动文件夹兜底：有些安全软件（360 等）会把写注册表 Run 静默拦掉，
+   留一条启动文件夹快捷方式，两条通道任意一条活下来就能开机启动。
+   shell.writeShortcutLink 是 Electron 原生能力，不需要 COM。 */
+function startupLnkPath() {
+  return path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup', '小鸭任务工作站.lnk');
+}
+function writeStartupLnk(on) {
+  const p = startupLnkPath();
+  try {
+    if (on) {
+      const t = loginTarget();
+      const ok = shell.writeShortcutLink(p, 'create', {
+        target: t.path,
+        args: (t.args || []).join(' '),
+        cwd: path.dirname(t.path),
+        description: '小鸭任务工作站',
+        icon: t.path,
+        iconIndex: 0
+      });
+      if (!ok) log('startup lnk write returned false');
+      return !!ok;
+    }
+    if (fs.existsSync(p)) fs.unlinkSync(p);
+    return true;
+  } catch (e) {
+    log('startup lnk failed: ' + (e && e.message));
+    return false;
+  }
+}
+
+/* 真实状态：注册表 + 启动文件夹都要查。
+   注意读注册表时必须带上写入时的 path/args —— 不带参数读会永远得到 false，
+   之前就是这里误判「已开启」，UI 显示开着、开机却没启动。 */
+function autoLaunchState() {
+  const t = loginTarget();
+  let reg = false;
+  try { reg = !!app.getLoginItemSettings({ path: t.path, args: t.args }).openAtLogin; } catch {}
+  let lnk = false;
+  try { lnk = fs.existsSync(startupLnkPath()); } catch {}
+  return { reg, lnk, ok: reg || lnk, target: t.path, args: t.args };
+}
+
 function writeAutoLaunch(on) {
   const t = loginTarget();
-  app.setLoginItemSettings({ openAtLogin: !!on, path: t.path, args: t.args });
-  if (on) clearStaleLoginItems();
-  log('autoLaunch ' + (on ? 'ON -> ' + t.path + ' ' + t.args.join(' ') : 'OFF'));
-  return app.getLoginItemSettings().openAtLogin;
+  if (on) clearStaleLoginItems();          // 先清旧入口，再写当前这一条
+  try {
+    app.setLoginItemSettings({ openAtLogin: !!on, path: t.path, args: t.args });
+  } catch (e) {
+    log('login item write failed: ' + (e && e.message));
+  }
+  const lnkOk = writeStartupLnk(!!on);
+  const st = autoLaunchState();
+  log('autoLaunch ' + (on ? 'ON' : 'OFF') + ' { reg=' + st.reg + ' lnk=' + lnkOk + ' target=' + t.path + ' }');
+  return st;
 }
 function applyAutoLaunch() {
   try {
@@ -524,11 +575,12 @@ ipcMain.on('app:quit', () => app.quit());
 ipcMain.on('app:alive', () => log('RENDERER UI ALIVE'));
 
 // 开机启动开关：enabled=true 写入注册表 Run 项，false 移除；返回当前系统状态
+ipcMain.handle('app:autoLaunchState', () => autoLaunchState());
 ipcMain.handle('app:setAutoLaunch', (e, enabled) => {
   try {
-    const ok = writeAutoLaunch(!!enabled);
-    log('autoLaunch set: ' + enabled + ' -> system=' + ok);
-    return ok;
+    const st = writeAutoLaunch(!!enabled);
+    log('autoLaunch set: ' + enabled + ' -> ' + JSON.stringify(st));
+    return st;
   } catch (err) {
     log('setAutoLaunch failed: ' + (err && err.stack ? err.stack : err));
     return false;

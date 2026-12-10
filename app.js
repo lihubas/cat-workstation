@@ -1428,7 +1428,7 @@ function openSettings() {
   if ($('setWsName')) { $('setWsName').value = S.settings.wsName || ''; updateWsNameHint(); }
   $('setOffInput').value = offWorkTime();
   $('setAutoLaunch').checked = !!S.settings.autoStart; // 开机启动开关回填
-  updateAutoTxt();
+  updateAutoTxt();                                      // 文案取系统真实状态
   /* 桌宠形象下拉：列出 assets/l2d 下所有可用模型（异步扫描，先占位避免闪烁） */
   const l2dSel = $('setL2dModel');
   if (l2dSel) {
@@ -1562,9 +1562,20 @@ function bindSettingsNav() {
     });
   });
 }
-function updateAutoTxt() {
+/* 自启文案要反映「系统里真实有没有生效」，不能只看开关勾没勾。
+   以前只读开关状态，注册表其实没写进去，UI 却显示「已开启」——用户以为开了，开机却没启动。 */
+async function updateAutoTxt() {
   const el = $('setAutoLaunchTxt');
-  if (el) el.textContent = $('setAutoLaunch').checked ? '已开启' : '关闭';
+  if (!el) return;
+  const want = !!($('setAutoLaunch') && $('setAutoLaunch').checked);
+  if (!want) { el.textContent = '关闭'; el.classList.remove('warn'); return; }
+  if (!window.api || !window.api.autoLaunchState) { el.textContent = '已开启'; return; }
+  let st = null;
+  try { st = await window.api.autoLaunchState(); } catch (e) { st = null; }
+  if (!st) { el.textContent = '已开启'; return; }
+  if (st.reg && st.lnk) el.textContent = '已开启';
+  else if (st.ok) el.textContent = '已开启（仅启动项）';
+  else { el.textContent = '没生效，再点一次开关'; el.classList.add('warn'); }
 }
 function closeSettings() { showSettingsView(false); }
 
@@ -3307,7 +3318,14 @@ function bindEvents() {
     updateAutoTxt();
     // 即时写入注册表（无需等点「保存」），并落盘偏好
     S.settings.autoStart = $('setAutoLaunch').checked;
-    if (window.api && window.api.setAutoLaunch) window.api.setAutoLaunch(S.settings.autoStart);
+    if (window.api && window.api.setAutoLaunch) {
+      window.api.setAutoLaunch(S.settings.autoStart).then(st => {
+        updateAutoTxt();
+        if (S.settings.autoStart && st && !st.ok) {
+          toast('没能写进开机启动，可能被安全软件拦了，允许后重试', 3600, 'warn');
+        }
+      }).catch(() => updateAutoTxt());
+    }
     persist();
   });
   $('setPetScale').addEventListener('input', () => {

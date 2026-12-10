@@ -20,6 +20,7 @@ contextBridge.exposeInMainWorld('api', {
   quit: () => ipcRenderer.send('app:quit'),
   alive: () => ipcRenderer.send('app:alive'),
   setAutoLaunch: (enabled) => ipcRenderer.invoke('app:setAutoLaunch', enabled),
+  autoLaunchState: () => ipcRenderer.invoke('app:autoLaunchState'),
   generateReport: (month, html) => ipcRenderer.invoke('report:generate', { month, html }),
   exportExcel: (month) => ipcRenderer.invoke('report:exportExcel', { month }),
   pickFolder: () => ipcRenderer.invoke('file:pick'),

@@ -1,11 +1,11 @@
 # 小鸭任务工作站 · Cat Workstation
 
-[![version](https://img.shields.io/badge/version-1.0.1-ff8340)](https://github.com/lihubas/cat-workstation/releases)
+[![version](https://img.shields.io/badge/version-1.0.2-ff8340)](https://github.com/lihubas/cat-workstation/releases)
 [![platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078d4)](https://github.com/lihubas/cat-workstation/releases)
 [![electron](https://img.shields.io/badge/Electron-33-47848f)](https://www.electronjs.org/)
 [![license](https://img.shields.io/badge/code-MIT-4caf7d)](./LICENSE)
 
-> 当前 v1.0.1（2026-12-08）· 初代版本发布于 2026-12-07
+> 当前 v1.0.2（2026-12-10）· 初代版本发布于 2026-12-07
 
 一个给自己用的桌面工作台：平时是桌面上会走会停的小鸭子，点开是一屏就能看完的任务面板。
 Electron 33 + 原生 JS，不依赖框架，也没有构建步骤——改完直接跑。
@@ -33,8 +33,8 @@ npm start
 
 | 文件 | 说明 |
 |---|---|
-| `CatWorkstation-Setup-1.0.1.exe` | 安装版：可选安装位置，自动建桌面 / 开始菜单快捷方式，约 125MB |
-| `CatWorkstation-Portable-1.0.1.exe` | 便携版：免安装，双击即用，放 U 盘也行，约 114MB |
+| `CatWorkstation-Setup-1.0.2.exe` | 安装版：可选安装位置，自动建桌面 / 开始菜单快捷方式，约 125MB |
+| `CatWorkstation-Portable-1.0.2.exe` | 便携版：免安装，双击即用，放 U 盘也行，约 114MB |
 
 两个版本都**未做代码签名**，首次运行 Windows 会提示「未知发布者」——点「更多信息 → 仍要运行」即可。
 数据都在 `%APPDATA%\cat-workstation`，卸载或覆盖安装都不会丢。
@@ -466,6 +466,18 @@ footer
 
 ## 更新日志
 
+### v1.0.2（2026-12-10）
+
+**修掉「设置里显示已开启，开机却不启动」**
+
+- **误判**：读取自启状态时没带上写入时的 `path/args`，Electron 一律返回 `false`；
+  而界面又只看开关勾没勾，于是显示「已开启」，实际系统里可能没有。
+- **自己删自己**：清理旧自启项时按 `app.name` 推算「要保留的名字」，打包版的名字和 Electron 实际写入的键名对不上，
+  结果把刚写的那条删掉了。现在改成「先清旧项、再写新项」，顺序固定。
+- **加第二条通道**：除了注册表 Run，同时写一个启动文件夹快捷方式。安全软件（360 等）拦截注册表时，启动项仍能生效；
+  两者任意一个存活就能开机启动。
+- 设置页的开关文案改为显示**系统里的真实状态**：`已开启` / `已开启（仅启动项）` / `没生效，再点一次开关`。
+
 ### v1.0.1（2026-12-08）
 
 **修掉「每天启动看到的版本不一样」** —— 两个根因：
@@ -484,7 +496,7 @@ footer
 
 ## 更新与版本
 
-当前版本 **v1.0.1**。
+当前版本 **v1.0.2**。
 
 | 方式 | 怎么做 |
 |---|---|
